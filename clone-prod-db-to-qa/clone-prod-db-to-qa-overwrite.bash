@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: bash clone-prod-db-to-qa.bash [prod|local]  (defaults to prod)
+# Usage: bash clone-prod-db-to-qa-overwrite.bash [prod|local]  (defaults to prod)
 SOURCE="${1:-prod}"
 
 # Atlas users and database names - update these if your QA cluster differs

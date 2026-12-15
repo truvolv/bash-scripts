@@ -1,6 +1,6 @@
 all-repos/*
 node_modules/
-config.yaml
-prod-mongo-dump/
+*config.yaml
+*-mongo-dump/
 .env*
 db-backups/

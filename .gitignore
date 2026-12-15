@@ -4,3 +4,8 @@ node_modules/
 *-mongo-dump/
 .env*
 db-backups/
+.DS_Store
+# resend-sendgrid-emails: contain client email addresses
+resend-sendgrid-emails/submissions.json
+resend-sendgrid-emails/test.json
+resend-sendgrid-emails/results.json

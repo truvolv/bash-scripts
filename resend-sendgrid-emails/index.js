@@ -77,12 +77,14 @@ async function main() {
         customMessageHtml: CUSTOM_MESSAGE_HTML,
         defaultToAddress: DEFAULT_FROM_ADDRESS,
       });
-      // Clear any earlier fetch failure for this submission.
-      results.remove(`${id}:fetch`);
+      // Clear any earlier fetch failure for this submission. Test (override) runs never touch results.json.
+      if (!TO_OVERRIDE) results.remove(`${id}:fetch`);
       if (!emails.length) console.warn(`\t${id}: form has no emails configured`);
     } catch (err) {
       console.error(`❌ ${id}: ${err.message}`);
-      results.record(`${id}:fetch`, { status: "failed", submissionId: id, tenantSlug, error: err.message });
+      if (!TO_OVERRIDE) {
+        results.record(`${id}:fetch`, { status: "failed", submissionId: id, tenantSlug, error: err.message });
+      }
       counts.failed++;
       continue;
     }
@@ -113,14 +115,11 @@ async function main() {
         continue;
       }
 
+      // Only the SendGrid call is in this try, so a failure saving results.json is never
+      // mistaken for a failed send.
+      let response;
       try {
-        const [response] = await sgMail.send(data);
-        const messageId = response?.headers?.["x-message-id"];
-        console.log(`✅ ${label} (${response?.statusCode}, ${messageId})`);
-        if (!TO_OVERRIDE) {
-          results.record(key, { status: "sent", ...resultBase, statusCode: response?.statusCode, messageId });
-        }
-        counts.sent++;
+        [response] = await sgMail.send(data);
       } catch (err) {
         const detail = err?.response?.body?.errors?.[0]?.message ?? err.message;
         console.error(`❌ ${label}: ${detail}`);
@@ -128,6 +127,29 @@ async function main() {
           results.record(key, { status: "failed", ...resultBase, error: detail });
         }
         counts.failed++;
+        await sleep(DELAY_BETWEEN_SENDS_MS);
+        continue;
+      }
+
+      const messageId = response?.headers?.["x-message-id"];
+      console.log(`✅ ${label} (${response?.statusCode}, ${messageId})`);
+      counts.sent++;
+
+      if (!TO_OVERRIDE) {
+        try {
+          results.record(key, { status: "sent", ...resultBase, statusCode: response?.statusCode, messageId });
+        } catch (err) {
+          // SendGrid accepted this email but it isn't recorded, so a rerun would send it again.
+          // Stop now so nothing else goes out before it's reconciled.
+          console.error(
+            `\n🛑 ${label} was SENT (SendGrid message ID ${messageId}) but could not be saved to results.json: ${err.message}`,
+          );
+          console.error(
+            `Stopping. Before rerunning, add "${key}" to results.json with "status": "sent", or remove submission ${id} from ${INPUT_FILE}, or this email will be sent again.`,
+          );
+          console.log("\nStopped early.", counts);
+          process.exit(1);
+        }
       }
 
       await sleep(DELAY_BETWEEN_SENDS_MS);

@@ -79,6 +79,8 @@ There's one entry per email, keyed `<submissionId>:<emailIndex>`, where `emailIn
 - Failed sends have `"status": "failed"` and an `error` field in place of `statusCode` and `messageId`.
 - A submission that couldn't be fetched or didn't pass the organization check gets a single `<submissionId>:fetch` entry. It's removed automatically once a later run fetches that submission successfully.
 - `messageId` is SendGrid's `x-message-id`. Use it to cross-check each email in SendGrid's Activity feed.
+- `results.json` is written to `results.json.tmp` first and then renamed into place, so an interrupted run can't leave it empty or half-written.
+- If SendGrid accepts an email but saving it to `results.json` fails, the script prints a 🛑 message with the email's key and message ID, then stops so nothing else is sent. Before rerunning, add that key to `results.json` with `"status": "sent"` or remove the submission from the input file. Otherwise that email will be sent again.
 
 ## Notes
 - **Current form settings are used.** Emails are built from each form's email settings as they are now, not as they were when the submission came in.

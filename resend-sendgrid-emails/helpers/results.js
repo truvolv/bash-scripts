@@ -9,7 +9,13 @@ export function createResultsStore(resultsPath) {
     ? JSON.parse(fs.readFileSync(resultsPath, "utf8"))
     : {};
 
-  const save = () => fs.writeFileSync(resultsPath, JSON.stringify(results, null, 2));
+  // Write to a temp file then rename it over results.json. The rename replaces the file in one
+  // step, so an interrupted write can never leave results.json empty or half-written.
+  const tempPath = `${resultsPath}.tmp`;
+  const save = () => {
+    fs.writeFileSync(tempPath, JSON.stringify(results, null, 2));
+    fs.renameSync(tempPath, resultsPath);
+  };
 
   return {
     get: (key) => results[key],

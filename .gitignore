@@ -9,3 +9,4 @@ db-backups/
 resend-sendgrid-emails/submissions.json
 resend-sendgrid-emails/test.json
 resend-sendgrid-emails/results.json
+resend-sendgrid-emails/results.json.tmp
